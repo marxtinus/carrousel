@@ -15,9 +15,6 @@ class TrustProxies extends Middleware
     /**
      * Les headers utilisés
      */
-    protected $headers =
-        Request::HEADER_X_FORWARDED_FOR |
-        Request::HEADER_X_FORWARDED_HOST |
-        Request::HEADER_X_FORWARDED_PORT |
-        Request::HEADER_X_FORWARDED_PROTO;
+    protected $headers = \Illuminate\Http\Request::HEADER_X_FORWARDED_ALL;
+
 }

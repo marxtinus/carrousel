@@ -1,26 +1,57 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import { Carousel, Slide, Navigation } from 'vue3-carousel';
 import 'vue3-carousel/dist/carousel.css';
 
 const currentSlide = ref(0);
 const slideTo = (nextSlide: number) => (currentSlide.value = nextSlide);
 
-const galleryConfig = {
+const BASE_WIDTH = 480;
+const BASE_HEIGHT = 450;
+
+const k = ref(determineScale());
+const stageStyle = computed(() => ({ '--k': String(k.value) }));
+
+const galleryConfig = reactive({
     itemsToShow: 1,
     wrapAround: true,
 
     mouseDrag: false,
     touchDrag: false,
-    height: 260,
-};
-const thumbnailsConfig = {
-    height: 80,
+    height: 260 * k.value,
+});
+const thumbnailsConfig = reactive({
+    height: 80 * k.value,
     itemsToShow: 6,
     wrapAround: true,
     touchDrag: false,
-    gap: 10,
-};
+    gap: 10 * k.value,
+});
+
+function determineScale(): number {
+    if (typeof window === 'undefined') {
+        return 1.87;
+    }
+
+    return Math.min(
+        (window.innerWidth * 0.92) / BASE_WIDTH,
+        (window.innerHeight * 0.88) / BASE_HEIGHT,
+    );
+}
+
+function applyScale(): void {
+    k.value = determineScale();
+    galleryConfig.height = 260 * k.value;
+    thumbnailsConfig.height = 80 * k.value;
+    thumbnailsConfig.gap = 10 * k.value;
+}
+
+onMounted(() => {
+    applyScale();
+    window.addEventListener('resize', applyScale);
+});
+
+onBeforeUnmount(() => window.removeEventListener('resize', applyScale));
 
 const images = [
     {
@@ -55,9 +86,9 @@ const images = [
 
 <template>
     <div class="flex min-h-screen items-center justify-center bg-[#404040]">
-        <div class="mt-1">
-            <div class="flex w-120 flex-none flex-col gap-5">
-                <p class="text-center text-lg text-white h-10 mb-4">
+        <div class="stage-outer" :style="stageStyle">
+            <div class="stage">
+                <p class="text-center text-white">
                     {{ images[currentSlide]?.description }}
                 </p>
                 <Carousel
@@ -111,19 +142,44 @@ const images = [
     background-color: #242424;
 }
 
+.stage-outer {
+    margin-top: calc(4px * var(--k));
+}
+
+.stage {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: calc(20px * var(--k));
+    width: calc(480px * var(--k));
+}
+
+.stage p {
+    height: calc(40px * var(--k));
+    margin-bottom: calc(16px * var(--k));
+    font-size: calc(18px * var(--k));
+    line-height: calc(28px * var(--k));
+}
+
 img {
-    border-radius: 8px;
+    border-radius: calc(8px * var(--k, 1));
     width: 100%;
     height: 100%;
     object-fit: cover;
 }
 
 .gallery-image {
-    border-radius: 16px;
+    border-radius: calc(16px * var(--k));
 }
 
 #thumbnails {
-    margin-top: 10px;
+    margin-top: calc(10px * var(--k));
+}
+
+.carousel__next,
+.carousel__prev {
+    --vc-nav-width: calc(30px * var(--k));
+    --vc-nav-height: calc(30px * var(--k));
 }
 
 .thumbnail {
